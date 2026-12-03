@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Local screenshots/tests may contain scanned addresses — never commit
+_test/
