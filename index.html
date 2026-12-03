@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0f1a">
+  <!--
+    Strict CSP: scripts self-only, self styles + inline vars for the gauge,
+    network only to the public data APIs. No analytics, no external CDNs.
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://mempool.space https://ethereum-rpc.publicnode.com; img-src 'self' data:; base-uri 'self'; form-action 'none'">
+  <title>PQ Check — quantum exposure score for your wallet</title>
+  <meta name="description" content="Check the quantum exposure of your BTC and ETH addresses without any seed phrase. 100% client-side tool.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PQ Check — quantum exposure scanner for BTC & ETH">
+  <meta property="og:description" content="Find out how much of your crypto a quantum computer can already reach. 100% client-side, no seed phrases, open source.">
+  <meta property="og:image" content="og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#input">To the scanner</a>
+
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">⚛</span> PQ&nbsp;Check</div>
+    <nav aria-label="Sections">
+      <a href="#edu">How it works</a>
+      <a href="#news">Context</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="kicker">// pq-check v0.1 — client-side exposure auditor</p>
+      <h1>The quantum computer has already picked its victim</h1>
+      <p>
+        Check how many of your coins it will reach when it arrives.
+        No seed phrase needed — just an address or a public key.
+      </p>
+      <div class="badges">
+        <span class="badge">🔑 0 seed phrases</span>
+        <span class="badge">🖥 0 backend of ours</span>
+        <span class="badge">📄 open source</span>
+        <span class="badge">📴 offline after first load*</span>
+      </div>
+    </section>
+
+    <section class="card scan">
+      <h2><span class="idx">01</span> Exposure scanner</h2>
+      <label class="sr-only" for="input">Addresses and public keys, one per line</label>
+      <textarea id="input" rows="5" spellcheck="false"
+        placeholder="One per line:&#10;bc1p... / bc1q... / 1... / 3... — Bitcoin&#10;04... or 02... (66/130 hex) — BTC pubkey to flag P2PK exposure&#10;0x... — Ethereum"></textarea>
+      <div class="actions">
+        <button id="scan" type="button">Scan</button>
+        <button id="demo" type="button" class="ghost">Demo data</button>
+      </div>
+      <p class="hint">
+        Only public information is entered. We query public APIs
+        (mempool.space, publicnode) read-only. Ctrl+Enter runs the scan.
+      </p>
+    </section>
+
+    <noscript>
+      <p class="card warn-note">JavaScript is required: everything is computed locally in your browser.</p>
+    </noscript>
+
+    <section id="results" class="card results" hidden>
+      <h2 id="results-title" tabindex="-1"><span class="idx">02</span> Result</h2>
+      <div id="verdict" aria-live="polite"></div>
+      <div id="gauges" class="gauges"></div>
+      <div id="rows"></div>
+      <p class="fineprint">
+        The model is simplified and educational: ERC-20 tokens are not counted,
+        balances of P2PK inputs (pubkey hex) are shown as n/a.
+        This is not an audit or financial advice.
+      </p>
+    </section>
+
+    <section id="edu" class="card edu">
+      <h2><span class="idx">03</span> How it works</h2>
+      <ul>
+        <li>
+          <b>What a quantum attacker sees.</b> Shor's algorithm recovers the private key
+          from an exposed public key. While the pubkey is hidden behind an address hash,
+          the coin sits safe. Once the pubkey is revealed (a spend, an old P2PK output),
+          the coin is attackable right inside your wallet.
+        </li>
+        <li>
+          <b>P2PK (the Satoshi era).</b> The pubkey sits openly in transaction outputs,
+          some for 15+ years. These coins are target #1 of the "harvest now,
+          decrypt later" scenario.
+        </li>
+        <li>
+          <b>Reused addresses.</b> The first spend from an address reveals its pubkey.
+          If funds remain there afterwards, they are attackable today.
+          Rule of thumb: one address — one deposit.
+        </li>
+        <li>
+          <b>Fresh addresses.</b> The pubkey stays hidden until the first spend.
+          The risk only opens in the "attack window" — the minutes-to-hours between
+          broadcasting a transaction and its confirmation, if a quantum attacker
+          watches the mempool.
+        </li>
+        <li>
+          <b>Where to migrate.</b> Today — fresh P2TR addresses (the pubkey stays hidden
+          until you spend). Later, as proposals land — BIP-360 (P2QRH) and/or SHRINCS+.
+          For forkless scenarios there are PQB/QSB schemes (Fireblocks, StarkWare)
+          that require submitting the transaction directly to a willing miner.
+        </li>
+      </ul>
+      <p class="why-safe">
+        <b>Why we only ask for an address.</b> The classic pretext "migrate to
+        post-quantum — enter your seed phrase" is how drainers operate. An exposure
+        audit needs no seed at all, and migration signing needs only an xpub wallet
+        or a hardware device. A tool that asks for a seed without need is a red flag.
+      </p>
+    </section>
+  </main>
+
+  <footer id="news">
+    <div class="news-links">
+      <b>Context (December 2026):</b>
+      <a href="https://cointelegraph.com/news/fireblocks-signature-cuts-quantum-safe-bitcoin-computing-costs-95" target="_blank" rel="noopener noreferrer">Fireblocks PQB: 95% cheaper quantum-safe Bitcoin payments</a>
+      <a href="https://cointelegraph.com/news/bitcoin-quantum-safe-proposal-2027-blockstream" target="_blank" rel="noopener noreferrer">Blockstream: quantum-safe Bitcoin proposal expected in 2027</a>
+      <a href="https://cointelegraph.com/news/iosco-quantum-blockchain-upgrades-security-risks" target="_blank" rel="noopener noreferrer">IOSCO warns about quantum upgrade risks</a>
+    </div>
+    <p class="disclaimer">
+      MVP scaffold. Data comes from public APIs (mempool.space, publicnode.com).
+      *Offline mode lands with the service worker (see roadmap).
+      The author is not liable for decisions made based on this tool.
+    </p>
+  </footer>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
