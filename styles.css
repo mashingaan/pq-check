@@ -280,6 +280,13 @@ button.ghost:hover { color: var(--text); }
   margin-right: 5px;
 }
 
+.gnote {
+  margin: 8px 0 0;
+  font-size: .74rem;
+  color: var(--warn);
+  max-width: 260px;
+}
+
 .dot.ex { background: var(--bad); }
 .dot.win { background: var(--warn); }
 .dot.clean { background: var(--good); }

@@ -238,13 +238,17 @@ function chainBuckets(kind) {
   return sums;
 }
 
-function gaugeHtml(pct, caption) {
+function gaugeHtml(pct, caption, unknownCount = 0) {
   const v = Math.round(Math.max(0, Math.min(100, pct)));
   const col = v >= 50 ? 'var(--bad)' : v > 0 ? 'var(--warn)' : 'var(--good)';
+  const star = unknownCount > 0 ? ' *' : '';
+  const note = unknownCount > 0
+    ? '<p class="gnote">+' + unknownCount + ' exposed with unknown balance — not in the %</p>'
+    : '';
   return (
     '<div class="gauge" data-pct="' + v + '" style="--pct:0;--col:' + col + '">' +
     '<span class="val">0%</span>' +
-    '<span class="lbl">' + caption + '</span></div>'
+    '<span class="lbl">' + caption + star + '</span></div>' + note
   );
 }
 
@@ -269,9 +273,13 @@ function barHtml(kind, sums) {
   );
 }
 
-function verdictFor(pct) {
-  if (pct >= 50) return ['bad', 'High exposure: a quantum-capable attacker will reach a significant share of these funds. Migration is a priority.'];
-  if (pct > 0) return ['warn', 'Medium exposure: part of the funds is already attackable or becomes attackable on spend. Plan the migration.'];
+function verdictFor(pct, unknownExposed = 0) {
+  const caveat = unknownExposed > 0
+    ? ' Note: ' + unknownExposed + ' exposed address(es) have an unknown balance and are not counted in the percentage.'
+    : '';
+  if (pct >= 50) return ['bad', 'High exposure: a quantum-capable attacker will reach a significant share of these funds. Migration is a priority.' + caveat];
+  if (pct > 0) return ['warn', 'Medium exposure: part of the funds is already attackable or becomes attackable on spend. Plan the migration.' + caveat];
+  if (unknownExposed > 0) return ['warn', 'No counted balance is exposed, but ' + unknownExposed + ' address(es) have an exposed public key with an unknown balance. Treat them as at risk.'];
   return ['good', 'Low exposure: funds sit behind hidden pubkeys or the addresses are empty. Keep the rule "one address — one deposit".'];
 }
 
@@ -377,9 +385,16 @@ function renderSummary() {
   const pctBtc = btc.total > 0n ? Number(btc.exposed) / Number(btc.total) * 100 : 0;
   const pctEth = eth.total > 0n ? Number(eth.exposed) / Number(eth.total) * 100 : 0;
 
+  // Exposed rows whose balance we cannot read (P2PK pubkeys) are invisible to the
+  // percentage. Track them so the verdict never reassures on incomplete data.
+  const unknownExposed = state.filter((r) =>
+    r.done && !r.error && r.status === 'exposed' &&
+    (r.kind === 'btc' ? r.balanceSats === null : false)
+  ).length;
+
   const cols = [];
   if (state.some((r) => r.kind === 'btc')) {
-    cols.push('<div class="gcol">' + gaugeHtml(pctBtc, 'BTC exposure') + barHtml('btc', btc) + '</div>');
+    cols.push('<div class="gcol">' + gaugeHtml(pctBtc, 'BTC exposure', unknownExposed) + barHtml('btc', btc) + '</div>');
   }
   if (state.some((r) => r.kind === 'eth')) {
     cols.push('<div class="gcol">' + gaugeHtml(pctEth, 'ETH exposure') + barHtml('eth', eth) + '</div>');
@@ -392,6 +407,6 @@ function renderSummary() {
     state.some((r) => r.kind === 'eth') ? pctEth : 0
   );
   const errors = state.filter((r) => r.error).length;
-  const [cls, text] = verdictFor(worst);
+  const [cls, text] = verdictFor(worst, unknownExposed);
   renderVerdict(cls, text + (errors ? ' Rows not checked: ' + errors + '.' : ''));
 }
